@@ -1,0 +1,135 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+@font-face {
+    font-family: defaultFont;
+    src: url("../assets/fonts/yokelvision/yokelvision.ttf");
+}
+@font-face {
+    font-family: prettyFont;
+    src: url("../assets/fonts/baruzen/baruzen.ttf");
+}
+
+body {
+    font-family: defaultFont;
+    background: linear-gradient(135deg, #151525, #30204b, #171727);
+    color: white;
+    min-height: 100vh;
+}
+
+header {
+    /*font-family: prettyFont;*/
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 25px 8%;
+}
+
+.logo {
+    font-family: prettyFont;
+    font-size: 24px;
+    font-weight: bold;
+    color: #ff5ca8;
+}
+
+nav {
+    display: flex;
+    gap: 15px;
+}
+
+button {
+    padding: 12px 28px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.login-btn {
+    background: transparent;
+    color: white;
+    border: 2px solid #ff5ca8;
+}
+
+.play-btn {
+    background: #ff5ca8;
+    color: white;
+}
+
+button:hover {
+    transform: translateY(-3px);
+    filter: brightness(1.15);
+}
+
+main {
+    min-height: 75vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 30px 20px;
+}
+
+.tag {
+    color: #ff8dc2;
+    letter-spacing: 4px;
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+h1 {
+    font-family: prettyFont;
+    font-size: clamp(40px, 8vw, 80px);
+    line-height: 1.1;
+    margin-bottom: 20px;
+}
+
+h1 span {
+    color: #ff5ca8;
+}
+
+.description {
+    max-width: 550px;
+    color: #c5c3d8;
+    font-size: 18px;
+    line-height: 1.6;
+    margin-bottom: 35px;
+}
+
+.main-play {
+    font-size: 18px;
+    padding: 16px 55px;
+    box-shadow: 0 0 25px #ff5ca855;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #85839d;
+    font-size: 13px;
+}
+
+@media (max-width: 500px) {
+    header {
+        padding: 20px;
+    }
+
+    .logo {
+        font-size: 19px;
+    }
+
+    nav {
+        gap: 8px;
+    }
+
+    nav button {
+        padding: 10px 14px;
+        font-size: 12px;
+    }
+}
