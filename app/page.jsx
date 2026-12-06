@@ -95,7 +95,7 @@ export default function Home() {
                     <div className="rounded-xl bg-violet-950/60 p-4 sm:p-6">
                         <h2 className="font-semibold">Mystery track {round + 1}</h2>
                         <p className="mb-4 text-sm text-violet-200">Press play to hear the opening</p>
-                        <audio key={`${session}-${round}`} ref={audio} src={current.audio} controls preload="none" className="w-full" aria-label="Mystery track audio" onError={() => setMediaError(true)} />
+                        <audio key={`${session}-${round}`} ref={audio} src={current.audio} controls autoPlay preload="metadata" className="w-full" aria-label="Mystery track audio" onError={() => setMediaError(true)} />
                         {mediaError && <p role="alert" className="mt-3 text-sm text-red-200">This media link could not be played. Skip this round or use offline demo.</p>}
                     </div>
                     <h2 className="mb-3 mt-6 font-semibold">Choose one answer</h2>
