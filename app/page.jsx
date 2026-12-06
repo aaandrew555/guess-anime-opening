@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { demoQuestions } from "../lib/questions.js";
 import { pointsFor } from "../lib/game.js";
 
@@ -18,8 +18,18 @@ export default function Home() {
     const [error, setError] = useState("");
     const [mediaError, setMediaError] = useState(false);
     const [session, setSession] = useState(0);
+    const [sourceIndex, setSourceIndex] = useState(0);
+    const [replacingTrack, setReplacingTrack] = useState(false);
+    const [trackAttempt, setTrackAttempt] = useState(0);
     const audio = useRef(null);
     const current = questions[round];
+    const sources = current?.sources ?? [current?.audio].filter(Boolean);
+
+    // Reset media state when changing questions
+    useEffect(() => {
+        setSourceIndex(0);
+        setMediaError(false);
+    }, [session, round, current?.audio]);
     const finished = questions.length > 0 && round >= questions.length;
 
     // Reset progress when a new game begins
@@ -69,6 +79,62 @@ export default function Home() {
         setRound(n => n + 1);
     }
 
+    // Try the next source or replace the opening
+    function handleMediaError() {
+        if (replacingTrack) return;
+
+        if (sourceIndex + 1 < sources.length) {
+            setSourceIndex(sourceIndex + 1);
+        } else {
+            replaceOpening();
+        }
+    }
+
+    // Replace the current opening without affecting the score
+    async function replaceOpening() {
+        setReplacingTrack(true);
+        setMediaError(false);
+
+        try {
+            const response = await fetch("/api/questions", {
+                cache: "no-store"
+            });
+
+            if (!response.ok)
+                throw new Error("Could not retrieve replacement openings");
+
+            const data = await response.json();
+
+            // Avoid openings already included in the quiz
+            const replacement = data.questions.find(question =>
+                !questions.some(existing =>
+                    existing.answer === question.answer ||
+                    existing.audio === question.audio
+                )
+            );
+
+            if (!replacement)
+                throw new Error("No replacement openings available");
+
+            // Replace the opening while preserving its original ID
+            setQuestions(previous =>
+                previous.map((question, index) =>
+                    index === round
+                        ? { ...replacement, id: question.id }
+                        : question
+                )
+            );
+
+            setSourceIndex(0);
+            setTrackAttempt(previous => previous + 1);
+        } catch (error) {
+            console.error("Opening replacement failed:", error);
+            setMediaError(true);
+        } finally {
+            setReplacingTrack(false);
+        }
+    }
+
     return (
         <main className="mx-auto min-h-screen max-w-3xl px-5 py-10 sm:px-8 sm:py-16">
             <header className="mb-10 flex flex-wrap items-center justify-between gap-4">
@@ -97,19 +163,21 @@ export default function Home() {
                         <p className="mb-4 text-sm text-violet-200">Press play to hear the opening</p>
                         
                         <audio
-                            key={`${session}-${round}`}
+                            key={`${session}-${round}-${trackAttempt}-${sourceIndex}`}
                             ref={audio}
+                            src={replacingTrack ? undefined : sources[sourceIndex]}
                             controls
                             autoPlay
                             preload="metadata"
                             className="w-full"
                             aria-label="Mystery track audio"
-                            onError={() => setMediaError(true)}
-                        >
-                            {(current.sources ?? [current.audio]).map(source => (
-                                <source key={source} src={source} />
-                            ))}
-                        </audio>
+                            onError={handleMediaError}
+                        />
+                        {replacingTrack && (
+                            <p className="text-sm text-gray-400">
+                                Loading another opening...
+                            </p>
+                        )}
                         {mediaError && <p role="alert" className="mt-3 text-sm text-red-200">This media link could not be played. Skip this round or use offline demo.</p>}
                     </div>
                     <h2 className="mb-3 mt-6 font-semibold">Choose one answer</h2>
