@@ -1,7 +1,314 @@
-@import "tailwindcss";
+/* Theme and global styles */
+:root {
+    color-scheme: dark;
+    --background: #101018;
+    --surface: #18181b;
+    --surface-hover: #27272a;
+    --border: #3f3f46;
+    --border-soft: #27272a;
+    --primary: #7c3aed;
+    --primary-hover: #8b5cf6;
+    --accent: #c4b5fd;
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+    --track-background: #281941;
+    --success: #22c55e;
+    --success-background: #123020;
+    --error: #ef4444;
+    --error-background: #391b22;
+    --error-text: #fecaca;
+    --radius: 12px;
+}
 
-:root { color-scheme: dark; }
-body { background: #101018; color: #f4f4f5; }
-button { cursor: pointer; }
-button:disabled { cursor: not-allowed; }
-button:focus-visible, audio:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 3px; }
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: Arial, Helvetica, sans-serif;
+    line-height: 1.5;
+}
+
+h1, h2, p {
+    margin: 0;
+}
+h1 {
+    font-size: clamp(2rem, 5vw, 2.5rem);
+    line-height: 1.2;
+}
+h2 {
+    font-size: 1.1rem;
+}
+a {
+    color: inherit;
+}
+button {
+    font: inherit;
+    cursor: pointer;
+}
+button:disabled {
+    cursor: not-allowed;
+}
+button:focus-visible, audio:focus-visible, a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+.muted-text {
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+.accent-text {
+    color: var(--accent);
+}
+.error-text {
+    color: var(--error-text);
+}
+
+/* Page layout and header */
+.quiz-page {
+    max-width: 768px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 48px 24px;
+}
+.site-header, .brand, .quiz-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.site-header {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+}
+.brand-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    background: var(--primary);
+    border-radius: var(--radius);
+    font-size: 26px;
+}
+.brand-name {
+    font-weight: 700;
+}
+.mode-label {
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.75rem;
+}
+.intro-text {
+    margin-top: 8px;
+    color: var(--muted);
+}
+.quiz-actions {
+    flex-wrap: wrap;
+    margin: 24px 0;
+}
+
+/* Buttons and error messages */
+.button {
+    min-height: 44px;
+    padding: 10px 16px;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    color: var(--text);
+    font-weight: 600;
+    transition: background-color 150ms ease;
+}
+.primary-button {
+    background: var(--primary);
+}
+.primary-button:hover:not(:disabled) {
+    background: var(--primary-hover);
+}
+.secondary-button {
+    background: transparent;
+    border-color: var(--border);
+}
+.secondary-button:hover:not(:disabled) {
+    background: var(--surface-hover);
+}
+.button:disabled {
+    opacity: 0.45;
+}
+.error-message {
+    margin-bottom: 20px;
+    padding: 16px;
+    border: 1px solid var(--error);
+    border-radius: var(--radius);
+    background: var(--error-background);
+    color: var(--error-text);
+    overflow-wrap: anywhere;
+}
+
+/* Round statistics and progress */
+.quiz-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.stat-card {
+    padding: 16px;
+    background: var(--surface);
+    border-radius: var(--radius);
+}
+.stat-label {
+    color: var(--muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+}
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+.progress-bar {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+}
+.progress-step {
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--surface-hover);
+}
+.progress-step.active {
+    background: var(--primary-hover);
+}
+
+/* Main quiz and audio player */
+.quiz-card {
+    padding: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+}
+.track-panel {
+    padding: 20px;
+    background: var(--track-background);
+    border-radius: var(--radius);
+}
+.track-description {
+    margin: 4px 0 16px;
+    color: #ddd6fe;
+    font-size: 0.875rem;
+}
+.audio-player {
+    display: block;
+    width: 100%;
+}
+.media-status {
+    min-height: 54px;
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+.media-status .button {
+    margin-top: 10px;
+}
+
+/* Answer choices and feedback */
+.answer-heading {
+    margin: 24px 0 12px;
+}
+.answer-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.answer-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 16px;
+    text-align: left;
+    overflow-wrap: anywhere;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.answer-option:hover:not(:disabled) {
+    background: var(--surface-hover);
+}
+.answer-option.correct {
+    border-color: var(--success);
+    background: var(--success-background);
+}
+.answer-option.incorrect {
+    border-color: var(--error);
+    background: var(--error-background);
+}
+.answer-letter {
+    color: var(--accent);
+    font-weight: 700;
+}
+.answer-feedback {
+    min-height: 48px;
+    margin: 16px 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+.feedback-title {
+    color: var(--text);
+    font-weight: 600;
+}
+.next-button {
+    width: 100%;
+}
+
+/* Welcome screen, results and footer */
+.welcome-card p {
+    margin-top: 8px;
+}
+.results-card {
+    text-align: center;
+    padding: 32px;
+}
+.results-card h2 {
+    font-size: 1.5rem;
+}
+.final-score {
+    color: var(--accent);
+    font-size: 3rem;
+    font-weight: 700;
+    margin: 16px 0;
+}
+.site-footer {
+    text-align: center;
+    margin-top: 32px;
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+
+/* Responsive layout for mobile devices */
+@media (max-width: 600px) {
+    .quiz-page {
+        padding: 28px 16px;
+    }
+    .site-header {
+        margin-bottom: 28px;
+    }
+    .quiz-card {
+        padding: 16px;
+    }
+    .track-panel {
+        padding: 14px;
+    }
+    .answer-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .button {
+        transition: none;
+    }
+}
