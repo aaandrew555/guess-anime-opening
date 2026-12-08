@@ -21,6 +21,7 @@ export default async function AuthNav() {
             <div className="account-links">
                 {user ? (
                     <>
+                        <Link href="/rooms">Multiplayer</Link>
                         <Link href="/account">{username || "My account"}</Link>
                         <form action={logout}>
                             <button className="account-nav-button" type="submit">Log out</button>

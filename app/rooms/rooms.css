@@ -1,0 +1,89 @@
+/* Room page layout */
+.rooms-page {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 24px;
+    display: grid;
+    gap: 20px;
+}
+
+.rooms-heading, .room-form, .room-card {
+    display: grid;
+    gap: 12px;
+}
+
+.rooms-heading p, .room-muted, .room-player small {
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+.rooms-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.room-card {
+    align-content: start;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    min-width: 0;
+}
+
+.room-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* Room controls and invitation */
+.room-primary, .room-secondary, .room-danger {
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 10px 15px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.room-primary { background: var(--primary); color: white; }
+.room-primary:hover:not(:disabled) { background: var(--primary-hover); }
+.room-secondary { background: var(--surface-hover); border-color: var(--border); }
+.room-secondary:hover:not(:disabled) { border-color: var(--accent); }
+.room-danger { background: var(--error-background); color: var(--error-text); border-color: var(--error); }
+.rooms-page button:disabled { opacity: 0.55; }
+
+.room-form label { font-weight: 600; }
+.room-form input {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--background);
+    color: var(--text);
+    font: inherit;
+}
+.room-form input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.room-invite { text-align: center; justify-items: center; }
+.room-code { color: var(--accent); font-size: clamp(1.4rem, 5vw, 2.4rem); letter-spacing: 0.1em; overflow-wrap: anywhere; }
+.room-tag { border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 0.8rem; color: var(--muted); }
+
+/* Player list and feedback */
+.room-list { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.room-list li { padding: 10px; border: 1px solid var(--border-soft); border-radius: 8px; }
+.room-player { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.room-player-name { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.room-ready { color: var(--success); font-size: 0.875rem; flex-shrink: 0; }
+.room-error { padding: 12px; border-radius: 8px; background: var(--error-background); color: var(--error-text); overflow-wrap: anywhere; }
+.rooms-page a { color: var(--accent); }
+
+/* Stack cards on small screens */
+@media (max-width: 640px) {
+    .rooms-page { padding: 28px 16px; }
+    .rooms-grid { grid-template-columns: 1fr; }
+    .room-card { padding: 16px; }
+}
