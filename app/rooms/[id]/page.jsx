@@ -10,7 +10,7 @@ export default async function LobbyPage({ params }) {
         return <main className="rooms-page"><p>Invalid room.</p><Link href="/rooms">Back to rooms</Link></main>;
     }
 
-    const { data, error } = await supabase.rpc("quiz_room_snapshot", { p_room_id: id });
+    const { data, error } = await supabase.rpc("quiz_game_snapshot", { p_room_id: id });
     if (error || !data) {
         return (
             <main className="rooms-page">

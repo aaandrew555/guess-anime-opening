@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import GameBoard from "./GameBoard.jsx";
 import { createClient } from "../lib/supabase/client.js";
 
 // Edit host-controlled quiz settings separately from the live player list
@@ -41,22 +42,30 @@ export default function RoomLobby({ initial, userId }) {
     const [error, setError] = useState("");
     const [syncError, setSyncError] = useState("");
     const [copyStatus, setCopyStatus] = useState("");
+    const [clockOffset, setClockOffset] = useState(0);
     const requestId = useRef(0);
+    const refreshing = useRef(false);
     const active = useRef(false);
     const actionPending = useRef(false);
 
     // Refresh the authoritative snapshot and discard stale responses
     const refresh = useCallback(async () => {
+        if (refreshing.current) return;
+        refreshing.current = true;
         const request = ++requestId.current;
+        const started = Date.now();
         try {
-            const { data, error: failure } = await client.rpc("quiz_room_snapshot", { p_room_id: roomId });
+            const { data, error: failure } = await client.rpc("quiz_game_snapshot", { p_room_id: roomId });
             if (!active.current || request !== requestId.current) return;
             if (failure) throw failure;
             setSnapshot(data);
+            if (data?.server_now) setClockOffset(Date.parse(data.server_now) - (started + Date.now()) / 2);
             setSyncError("");
         } catch {
             if (active.current && request === requestId.current)
-                setSyncError("Could not refresh the lobby. Retrying automatically.");
+                setSyncError("Could not refresh the room. Retrying automatically.");
+        } finally {
+            refreshing.current = false;
         }
     }, [client, roomId]);
 
@@ -73,7 +82,7 @@ export default function RoomLobby({ initial, userId }) {
                 if (status === "SUBSCRIBED") refresh();
             });
         refresh();
-        const timer = setInterval(refresh, 5000);
+        const timer = setInterval(refresh, 1500);
         return () => {
             active.current = false;
             requestId.current += 1;
@@ -109,6 +118,29 @@ export default function RoomLobby({ initial, userId }) {
         }
     }
 
+    // Ask the trusted backend to generate and start a shared quiz
+    async function startGame() {
+        if (actionPending.current) return;
+        actionPending.current = true;
+        setBusy(true);
+        setError("");
+        try {
+            const response = await fetch(`/api/rooms/${roomId}/start`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: "{}"
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "Could not start the game");
+            await refresh();
+        } catch (failure) {
+            setError(failure.message || "Could not start the game");
+        } finally {
+            actionPending.current = false;
+            setBusy(false);
+        }
+    }
+
     // Copy the room code if clipboard access is available
     async function copyCode() {
         try {
@@ -137,6 +169,13 @@ export default function RoomLobby({ initial, userId }) {
     const readyCount = players.filter(player => player.ready).length;
     const allReady = players.length >= 2 && readyCount === players.length;
     const waiting = room.status === "waiting";
+
+    if (!waiting) {
+        return <GameBoard key={snapshot.game?.game_id || room.id}
+            snapshot={snapshot} userId={userId} client={client} clockOffset={clockOffset}
+            refresh={refresh} onLeave={() => act("leave")} onClose={() => act("close")}
+            busy={busy} roomError={error || syncError} />;
+    }
 
     return (
         <main className="rooms-page">
@@ -179,7 +218,10 @@ export default function RoomLobby({ initial, userId }) {
             {error && <p className="room-error" role="alert">{error}</p>}
             <section className="room-card">
                 <h2>{allReady ? "Everyone is ready" : "Waiting for players"}</h2>
-                <p className="room-muted">Synchronized gameplay will be added in the next update. You can already test joining, readiness and settings here.</p>
+                <p className="room-muted">At least two players must be ready before starting.</p>
+                {isHost && <button className="room-primary" disabled={busy || !allReady} onClick={startGame}>
+                    {busy ? "Please wait..." : "Start game"}
+                </button>}
                 <div className="room-row">
                     <button className="room-secondary" disabled={busy || !waiting} onClick={() => act("leave")}>Leave room</button>
                     {isHost && <button className="room-danger" disabled={busy || !waiting} onClick={() => {
