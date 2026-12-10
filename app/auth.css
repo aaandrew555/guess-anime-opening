@@ -146,3 +146,6 @@
         padding: 20px;
     }
 }
+
+/* Space between profile and linked list cards */
+.account-page > .account-card + .account-card { margin-top: 20px; }

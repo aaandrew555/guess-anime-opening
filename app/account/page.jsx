@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuth } from "../../lib/supabase/auth.js";
 import { saveProfile } from "../auth/actions.js";
+import MalProfile from "../../components/MalProfile.jsx";
 import SubmitButton from "../../components/SubmitButton.jsx";
 
 export const metadata = { title: "My account | Anime OP Quiz", robots: { index: false, follow: false } };
@@ -21,6 +22,10 @@ export default async function AccountPage({ searchParams }) {
     const { error, notice } = await searchParams;
     const { data: profile, error: profileError } = await supabase.from("profiles")
         .select("username").eq("id", user.id).maybeSingle();
+
+    const { data: mal, error: malError } = profile ? await supabase.from("mal_lists")
+        .select("username, anime_ids, synced_at").eq("user_id", user.id).maybeSingle() : {};
+    const linked = mal ? { username: mal.username, count: mal.anime_ids.length, synced_at: mal.synced_at } : null;
 
     return (
         <main className="account-page">
@@ -56,6 +61,7 @@ export default async function AccountPage({ searchParams }) {
 
                 <Link className="account-back" href="/">Back to quiz</Link>
             </section>
+            {profile && (malError ? <p className="account-alert account-error">Could not load MAL settings. Run the MAL migration.</p> : <MalProfile initial={linked} />)}
         </main>
     );
 }

@@ -1,6 +1,8 @@
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { createClient } from "../../../../../lib/supabase/server.js";
-import { buildRoomPool } from "../../../../../lib/room-game.js";
+import { prepareMalPool } from "../../../../../lib/mal-pool.js";
+
+export const maxDuration = 120;
 
 // Generate the shared quiz on the server and never send its answers to the host
 export async function POST(request, { params }) {
@@ -26,16 +28,21 @@ export async function POST(request, { params }) {
 
         const secret = process.env.SUPABASE_SECRET_KEY;
         if (!secret) return Response.json({ error: "Missing server SUPABASE_SECRET_KEY in .env.local" }, { status: 500 });
-        const questions = await buildRoomPool(snapshot.room.round_count);
 
         // Use a separate privileged client without browser cookies or sessions
         const admin = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL, secret, {
             auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
         });
-        const { error: startError } = await admin.rpc("quiz_start_game", {
+        const { data: lists, error: listError } = await admin.from("mal_lists")
+            .select("user_id, anime_ids").in("user_id", snapshot.players.map(player => player.user_id));
+        if (listError) throw new Error("Could not load MAL lists. Check migration");
+        const { questions, slots } = await prepareMalPool(snapshot.room, lists);
+        const { error: startError } = await admin.rpc("quiz_start_mal_game", {
             p_room_id: id,
             p_host_id: auth.user.id,
-            p_questions: questions
+            p_questions: questions,
+            p_slot_owners: slots,
+            p_revision: snapshot.room.revision
         });
         if (startError) {
             console.error("Room start failed:", startError.message);
@@ -44,6 +51,6 @@ export async function POST(request, { params }) {
         return Response.json({ ok: true });
     } catch (error) {
         console.error("Multiplayer start failed:", error.message);
-        return Response.json({ error: "Could not load enough openings. Try again or reduce the round count." }, { status: 502 });
+        return Response.json({ error: error.message || "Could not load enough openings. Try again or reduce the round count." }, { status: 502 });
     }
 }

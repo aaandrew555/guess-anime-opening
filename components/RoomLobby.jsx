@@ -10,13 +10,15 @@ import { createClient } from "../lib/supabase/client.js";
 function RoomSettings({ room, isHost, busy, onSave }) {
     const [roundCount, setRoundCount] = useState(room.round_count);
     const [guessSeconds, setGuessSeconds] = useState(room.guess_seconds);
+    const [poolMode, setPoolMode] = useState(room.pool_mode || "personal");
+    const [answerMode, setAnswerMode] = useState(room.answer_mode || "input");
 
     return (
         <section className="room-card">
             <h2>Game settings</h2>
             <form className="room-form" onSubmit={event => {
                 event.preventDefault();
-                onSave({ p_round_count: Number(roundCount), p_guess_seconds: Number(guessSeconds) });
+                onSave({ p_round_count: Number(roundCount), p_guess_seconds: Number(guessSeconds), p_pool_mode: poolMode, p_answer_mode: answerMode });
             }}>
                 <label htmlFor="round-count">Rounds</label>
                 <input id="round-count" type="number" min="1" max="20" required value={roundCount}
@@ -24,8 +26,18 @@ function RoomSettings({ room, isHost, busy, onSave }) {
                 <label htmlFor="guess-seconds">Guessing time (seconds)</label>
                 <input id="guess-seconds" type="number" min="5" max="60" required value={guessSeconds}
                     disabled={!isHost || busy} onChange={event => setGuessSeconds(event.target.value)} />
+                <label htmlFor="pool-mode">Anime pool</label>
+                <select id="pool-mode" value={poolMode} disabled={!isHost || busy} onChange={event => setPoolMode(event.target.value)}>
+                    <option value="personal">Personal lists</option>
+                    <option value="popular">Popular (MAL top 150)</option>
+                </select>
+                <label htmlFor="answer-mode">Answer mode</label>
+                <select id="answer-mode" value={answerMode} disabled={!isHost || busy} onChange={event => setAnswerMode(event.target.value)}>
+                    <option value="input">Search and type</option>
+                    <option value="choice">Four choices</option>
+                </select>
                 {isHost && <button className="room-primary" disabled={busy} type="submit">Save settings</button>}
-                <p className="room-muted">Anime pool: default. Saving settings resets everyone's readiness.</p>
+                <p className="room-muted">Saving settings resets everyone's readiness. Personal mode uses popular openings only when personal candidates are exhausted.</p>
             </form>
         </section>
     );
@@ -98,9 +110,9 @@ export default function RoomLobby({ initial, userId }) {
         setBusy(true);
         setError("");
         try {
-            const { error: failure } = await client.rpc("quiz_room_action", {
+            const { error: failure } = await client.rpc(action === "settings" ? "quiz_room_settings" : "quiz_room_action", {
                 p_room_id: roomId,
-                p_action: action,
+                ...(action === "settings" ? {} : { p_action: action }),
                 ...args
             });
             if (failure) throw failure;
@@ -201,7 +213,7 @@ export default function RoomLobby({ initial, userId }) {
                             <li className="room-player" key={player.user_id}>
                                 <div className="room-player-name">
                                     <strong>{player.username}</strong>
-                                    <small>{player.user_id === room.host_id ? "Host" : "Player"}{player.user_id === userId ? " · You" : ""}</small>
+                                    <small>{player.mal_count ? `${player.mal_count} watched · ` : "No MAL list · "}{player.user_id === room.host_id ? "Host" : "Player"}{player.user_id === userId ? " · You" : ""}</small>
                                 </div>
                                 <span className={player.ready ? "room-ready" : "room-muted"}>{player.ready ? "Ready" : "Not ready"}</span>
                             </li>
@@ -211,7 +223,7 @@ export default function RoomLobby({ initial, userId }) {
                         {me?.ready ? "Not ready" : "I'm ready"}
                     </button>
                 </section>
-                <RoomSettings key={`${room.round_count}-${room.guess_seconds}-${isHost}`} room={room}
+                <RoomSettings key={`${room.round_count}-${room.guess_seconds}-${room.pool_mode}-${room.answer_mode}-${isHost}`} room={room}
                     isHost={isHost && waiting} busy={busy} onSave={settings => act("settings", settings)} />
             </div>
             {syncError && <p className="room-error" role="status">{syncError}</p>}
@@ -220,7 +232,7 @@ export default function RoomLobby({ initial, userId }) {
                 <h2>{allReady ? "Everyone is ready" : "Waiting for players"}</h2>
                 <p className="room-muted">At least two players must be ready before starting.</p>
                 {isHost && <button className="room-primary" disabled={busy || !allReady} onClick={startGame}>
-                    {busy ? "Please wait..." : "Start game"}
+                    {busy ? "Loading anime pool..." : "Start game"}
                 </button>}
                 <div className="room-row">
                     <button className="room-secondary" disabled={busy || !waiting} onClick={() => act("leave")}>Leave room</button>

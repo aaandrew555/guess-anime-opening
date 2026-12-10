@@ -2,18 +2,26 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import AnimeGuess from "./AnimeGuess.jsx";
 import RoomAudio from "./RoomAudio.jsx";
 import { remainingSeconds } from "../lib/room-clock.js";
 
 // Display scores calculated by PostgreSQL rather than by individual clients
-function Leaderboard({ players, userId }) {
+function Leaderboard({ players, userId, phase }) {
+    const medals = ["🥇", "🥈", "🥉"];
+    const medalClasses = ["gold", "silver", "bronze"];
     return (
         <section className="room-card">
             <h2>Leaderboard</h2>
             <ol className="room-list game-leaderboard">
                 {players.map((player, index) => (
                     <li key={player.user_id} className="room-row">
-                        <span>{index + 1}. {player.username}{player.user_id === userId ? " (You)" : ""}</span>
+                        <span className={`leader-name ${phase === "finished" ? medalClasses[index] || "" : player.correct === true ? "guess-correct" : player.correct === false ? "guess-wrong" : ""}`}>
+                            {phase === "finished" && index < 3 ? medals[index] : `${index + 1}.`} {player.username}{player.user_id === userId ? " (You)" : ""}
+                            {phase === "reveal" && player.seen && <span className="seen-label">SEEN</span>}
+                            {phase === "reveal" && player.correct === true && <span aria-label="Correct"> ✓</span>}
+                            {phase === "reveal" && player.correct === false && <span aria-label="Incorrect"> ✗</span>}
+                        </span>
                         <strong>{player.score} pts</strong>
                     </li>
                 ))}
@@ -23,7 +31,7 @@ function Leaderboard({ players, userId }) {
 }
 
 // Render a single round and send player actions with the exact game and candidate IDs
-function Round({ game, room, playerCount, client, clockOffset, refresh, serverTimestamp, volume, setVolume }) {
+function Round({ game, room, playerCount, client, clockOffset, refresh, serverTimestamp, volume, setVolume, userId }) {
     const [now, setNow] = useState(null);
     const [mediaReady, setMediaReady] = useState(false);
     const [pending, setPending] = useState(false);
@@ -32,12 +40,24 @@ function Round({ game, room, playerCount, client, clockOffset, refresh, serverTi
     const [submitted, setSubmitted] = useState(null);
     const actionPending = useRef(false);
     const reported = useRef(false);
+    const feedbackPlayed = useRef(false);
     const serverNow = now === null ? Date.parse(serverTimestamp) : now + clockOffset;
     const countdown = remainingSeconds(game.starts_at, serverNow);
     const remaining = remainingSeconds(game.deadline, serverNow);
     const guessing = game.phase === "guess";
     const started = countdown === 0;
     const choice = game.choice ?? submitted;
+    const correct = game.leaderboard.find(player => player.user_id === userId)?.correct;
+    const locked = !started || !remaining || !mediaReady || failed || pending || !!choice;
+
+    // Play a short original feedback sound once per revealed answer
+    useEffect(() => {
+        if (game.phase !== "reveal" || feedbackPlayed.current || typeof correct !== "boolean") return;
+        feedbackPlayed.current = true;
+        const sound = new Audio(correct ? "/audio/correct.wav" : "/audio/wrong.wav");
+        sound.volume = volume;
+        sound.play().catch(() => {});
+    }, [game.phase, correct, volume]);
 
     // Update the visible countdown independently of the network
     useEffect(() => {
@@ -91,13 +111,13 @@ function Round({ game, room, playerCount, client, clockOffset, refresh, serverTi
                     <h3>{!started ? "Get ready" : remaining ? "Guess the anime" : "Time is up"}</h3>
                     {remaining > 0 && <RoomAudio sources={game.question.sources} startsAt={game.starts_at}
                         clockOffset={clockOffset} started={started} volume={volume} setVolume={setVolume} onReady={setMediaReady} onUnavailable={unavailable} />}
-                    <div className="game-options">
+                    {game.answer_mode === "input" ? <AnimeGuess disabled={locked} choice={choice} onGuess={selected => send("guess", selected)} /> : <div className="game-options">
                         {game.question.options.map(option => (
                             <button key={option} className={`game-option ${choice === option ? "selected" : ""}`}
-                                disabled={!started || !remaining || !mediaReady || failed || pending || !!choice}
+                                disabled={locked}
                                 onClick={() => send("guess", option)}>{option}</button>
                         ))}
-                    </div>
+                    </div>}
                     <p className="room-muted" role="status">{choice ? "Answer submitted. Waiting for the reveal." : `${game.answered}/${playerCount} players answered`}</p>
                     {failed && error && <button className="room-secondary" disabled={pending} onClick={() => send("unavailable")}>Retry opening replacement</button>}
                 </>
@@ -106,8 +126,8 @@ function Round({ game, room, playerCount, client, clockOffset, refresh, serverTi
                     <p className="room-muted">Correct answer</p>
                     <h3>{game.question.answer}</h3>
                     <p>{game.question.song}{game.question.artist ? ` — ${game.question.artist}` : ""}</p>
-                    <p className={game.choice === game.question.answer ? "game-correct" : "room-muted"}>
-                        {game.choice === game.question.answer ? "Correct! +1 point" : game.choice ? `Your answer: ${game.choice}` : "No answer submitted"}
+                    <p className={correct === true ? "game-correct" : correct === false ? "guess-wrong" : "room-muted"}>
+                        {correct === true ? "Correct! +1 point" : correct === false ? "Incorrect answer" : "No answer submitted"}
                     </p>
                     <p className="room-muted">{game.completed === game.total ? "Final results" : "Next opening"} in {remaining}s</p>
                 </div>
@@ -166,8 +186,8 @@ export default function GameBoard({ snapshot, userId, client, clockOffset, refre
                         </section>
                     ) : <Round key={`${game.game_id}-${game.candidate}`} game={game} room={room} playerCount={players.length}
                         client={client} clockOffset={clockOffset} refresh={refresh}
-                        serverTimestamp={snapshot.server_now} volume={volume} setVolume={setVolume} />}
-                    <Leaderboard players={game.leaderboard} userId={userId} />
+                        serverTimestamp={snapshot.server_now} volume={volume} setVolume={setVolume} userId={userId} />}
+                    <Leaderboard players={game.leaderboard} userId={userId} phase={game.phase} />
                 </>
             )}
             {(error || roomError) && <p className="room-error" role="alert">{error || roomError}</p>}

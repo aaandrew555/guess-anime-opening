@@ -104,3 +104,23 @@
 .game-correct { color: var(--success); font-weight: 700; }
 .game-leaderboard strong { color: var(--accent); white-space: nowrap; }
 @media (max-width: 560px) { .game-options { grid-template-columns: 1fr; } }
+
+/* MAL room settings and autocomplete */
+.room-form select {
+    width: 100%; padding: 10px 12px; background: var(--background); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; font: inherit;
+}
+.anime-results { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; max-height: 260px; overflow-y: auto; }
+.anime-results[hidden] { display: none; }
+.anime-results li { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--border-soft); }
+.anime-results li:last-child { border-bottom: 0; }
+.anime-results li:hover, .anime-results li.active { background: var(--surface-hover); color: var(--accent); }
+.anime-results small { display: block; color: var(--muted); font-size: .8rem; }
+/* Per-round results and final medals */
+.leader-name { overflow-wrap: anywhere; }
+.guess-correct { color: #4ade80; font-weight: 700; }
+.guess-wrong { color: #f87171; font-weight: 700; }
+.seen-label { margin-left: 8px; padding: 2px 6px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); font-size: .7rem; font-weight: 600; }
+.leader-name.gold { color: #facc15; font-weight: 700; }
+.leader-name.silver { color: #cbd5e1; font-weight: 700; }
+.leader-name.bronze { color: #e6a56c; font-weight: 700; }
